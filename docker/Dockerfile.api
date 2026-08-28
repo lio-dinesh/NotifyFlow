@@ -1,0 +1,18 @@
+FROM node:20-alpine AS builder
+WORKDIR /app
+COPY package*.json ./
+COPY packages/shared-types/package*.json ./packages/shared-types/
+COPY apps/api/package*.json ./apps/api/
+RUN npm ci
+
+COPY . .
+RUN npm run build --workspace=packages/shared-types
+RUN npm run prisma:generate --workspace=apps/api
+RUN npm run build --workspace=apps/api
+
+FROM node:20-alpine AS runner
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=builder /app ./
+EXPOSE 3001
+CMD ["npm", "run", "start", "--workspace=apps/api"]
