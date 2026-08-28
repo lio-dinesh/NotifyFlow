@@ -1,0 +1,14 @@
+{
+  "name": "@notifyflow/shared-types",
+  "version": "1.0.0",
+  "description": "Shared TypeScript definitions and schemas for NotifyFlow",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "npx tsc",
+    "dev": "npx tsc --watch"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.4"
+  }
+}
