@@ -1,0 +1,164 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum NotificationStatus {
+  QUEUED
+  PROCESSING
+  SENT
+  DELIVERED
+  BOUNCED
+  FAILED
+  COMPLAINED
+  CANCELLED
+}
+
+model User {
+  id           String     @id @default(uuid())
+  email        String     @unique
+  passwordHash String
+  name         String
+  role         String     @default("admin")
+  apiKeys      ApiKey[]
+  auditLogs    AuditLog[]
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@map("users")
+}
+
+model ApiKey {
+  id        String    @id @default(uuid())
+  key       String    @unique
+  name      String
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  scopes    String[]  @default(["notifications:write", "notifications:read"])
+  expiresAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([key])
+  @@map("api_keys")
+}
+
+model Notification {
+  id                String             @id @default(uuid())
+  recipient         String
+  subject           String
+  bodyHtml          String?            @db.Text
+  bodyText          String?            @db.Text
+  templateId        String?
+  template          EmailTemplate?     @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  templateVariables Json?
+  status            NotificationStatus @default(QUEUED)
+  providerMessageId String?            @unique
+  attemptCount      Int                @default(0)
+  maxAttempts       Int                @default(3)
+  errorCode         String?
+  errorMessage      String?
+  metadata          Json?
+  queuedAt          DateTime           @default(now())
+  processingAt      DateTime?
+  sentAt            DateTime?
+  deliveredAt       DateTime?
+  failedAt          DateTime?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  attempts     DeliveryAttempt[]
+  gitHubEvents GitHubEvent[]
+
+  @@index([recipient])
+  @@index([status])
+  @@index([createdAt])
+  @@index([providerMessageId])
+  @@map("notifications")
+}
+
+model DeliveryAttempt {
+  id             String             @id @default(uuid())
+  notificationId String
+  notification   Notification       @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  attemptNumber  Int
+  status         NotificationStatus
+  response       Json?
+  error          String?            @db.Text
+  responseTimeMs Int?
+  createdAt      DateTime           @default(now())
+
+  @@index([notificationId])
+  @@map("delivery_attempts")
+}
+
+model EmailTemplate {
+  id            String         @id @default(uuid())
+  slug          String         @unique
+  name          String
+  subject       String
+  htmlTemplate  String         @db.Text
+  textTemplate  String?        @db.Text
+  variables     String[]
+  isActive      Boolean        @default(true)
+  notifications Notification[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@index([slug])
+  @@map("email_templates")
+}
+
+model WebhookEvent {
+  id          String   @id @default(uuid())
+  provider    String   @default("resend")
+  eventId     String   @unique
+  eventType   String
+  payload     Json
+  status      String   @default("PROCESSED") // PROCESSED, FAILED, IGNORED
+  processedAt DateTime @default(now())
+  error       String?
+  createdAt   DateTime @default(now())
+
+  @@index([eventId])
+  @@index([provider, eventType])
+  @@map("webhook_events")
+}
+
+model GitHubEvent {
+  id             String        @id @default(uuid())
+  eventType      String
+  deliveryId     String        @unique
+  repository     String
+  sender         String
+  payload        Json
+  notificationId String?
+  notification   Notification? @relation(fields: [notificationId], references: [id], onDelete: SetNull)
+  processedAt    DateTime      @default(now())
+  createdAt      DateTime      @default(now())
+
+  @@index([deliveryId])
+  @@index([eventType])
+  @@map("github_events")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action     String
+  entityType String
+  entityId   String?
+  details    Json?
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}

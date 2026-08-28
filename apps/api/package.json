@@ -1,0 +1,47 @@
+{
+  "name": "@notifyflow/api",
+  "version": "1.0.0",
+  "description": "NotifyFlow Fastify Backend API and BullMQ Email Worker",
+  "main": "dist/server.js",
+  "scripts": {
+    "dev": "npx tsx watch src/server.ts",
+    "dev:worker": "npx tsx watch src/workers/emailWorker.ts",
+    "build": "npx tsc",
+    "start": "node dist/server.js",
+    "start:worker": "node dist/workers/emailWorker.js",
+    "prisma:generate": "npx prisma generate",
+    "prisma:migrate": "npx prisma migrate dev",
+    "prisma:push": "npx prisma db push",
+    "prisma:seed": "npx tsx prisma/seed.ts",
+    "test": "npx vitest run"
+  },
+  "dependencies": {
+    "@fastify/cors": "^8.5.0",
+    "@fastify/jwt": "^8.0.1",
+    "@fastify/rate-limit": "^9.0.1",
+    "@fastify/swagger": "^8.15.0",
+    "@fastify/swagger-ui": "^4.0.1",
+    "@notifyflow/shared-types": "*",
+    "@prisma/client": "^5.19.0",
+    "bcryptjs": "^2.4.3",
+    "bullmq": "^5.12.9",
+    "dotenv": "^16.4.5",
+    "fastify": "^4.28.1",
+    "ioredis": "^5.4.1",
+    "pino": "^9.3.2",
+    "resend": "^3.5.0",
+    "svix": "^1.30.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/node": "^20.14.12",
+    "@types/supertest": "^6.0.2",
+    "pino-pretty": "^11.2.2",
+    "prisma": "^5.19.0",
+    "supertest": "^7.0.0",
+    "tsx": "^4.16.5",
+    "typescript": "^5.5.4",
+    "vitest": "^2.0.5"
+  }
+}
